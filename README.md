@@ -88,6 +88,7 @@ epicLink: MUP-123' | jira-cli create --output json
 - `epicName` — Epic short name, required when creating Epos/Epic (optional)
 - `parent` — Parent issue key for subtasks only (optional)
 - `parentLink` — Parent Link for Epic → Del-leveranse hierarchy (optional)
+- `assignee` — Assignee username, e.g. `k77319` (optional)
 
 ### Update issues
 
@@ -101,7 +102,22 @@ labels:
   - backend' | jira-cli update --issue-key MUP-123 --output json
 ```
 
-All fields are optional for updates. Only provided fields will be modified.
+All fields are optional for updates. Only provided fields will be modified. Set `assignee` to a username to reassign the issue.
+
+### Change status (transitions)
+
+```bash
+# List the transitions available for the issue (read-only)
+jira-cli transition KIUT-151
+
+# Show which transition would be used, without performing it
+jira-cli transition KIUT-151 "I gang" --dry-run
+
+# Perform the transition
+jira-cli transition KIUT-151 "I gang" -o json
+```
+
+The target matches a transition ID, a transition name or the target status name, case-insensitively. If several transitions lead to the same status, use the ID.
 
 ### Comment on issues
 

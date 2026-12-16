@@ -27,6 +27,7 @@ Supported fields:
   epicName:    Epic short name (required when type is Epos/Epic)
   parent:      Parent issue key (for subtasks only)
   parentLink:  Parent Link for Epic → Del-leveranse hierarchy
+  assignee:    Assignee username (e.g. "k77319")
 
 Example YAML:
   project: MUP
@@ -74,6 +75,10 @@ Usage:
 				EpicName:   input.EpicName,
 				ParentLink: input.ParentLink,
 			},
+		}
+
+		if input.Assignee != "" {
+			req.Fields.Assignee = &jira.UserRef{Name: input.Assignee}
 		}
 
 		if input.Parent != "" {

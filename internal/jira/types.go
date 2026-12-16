@@ -127,6 +127,7 @@ type IssueInput struct {
 	EpicName   string   `yaml:"epicName"`
 	Parent     string   `yaml:"parent"`
 	ParentLink string   `yaml:"parentLink"`
+	Assignee   string   `yaml:"assignee"`
 }
 
 // IssueCreateRequest represents the payload for creating a Jira issue.
@@ -145,6 +146,7 @@ type IssueCreateFields struct {
 	EpicName   string      `json:"customfield_10764,omitempty"`
 	Parent     *IssueRef   `json:"parent,omitempty"`
 	ParentLink string      `json:"customfield_13677,omitempty"`
+	Assignee   *UserRef    `json:"assignee,omitempty"`
 }
 
 // IssueUpdateRequest represents the payload for updating a Jira issue.
@@ -162,6 +164,7 @@ type IssueUpdateFields struct {
 	EpicName   *string    `json:"customfield_10764,omitempty"`
 	Parent     *IssueRef  `json:"parent,omitempty"`
 	ParentLink *string    `json:"customfield_13677,omitempty"`
+	Assignee   *UserRef   `json:"assignee,omitempty"`
 }
 
 // ProjectRef is a reference to a project by key.
@@ -177,4 +180,31 @@ type TypeRef struct {
 // IssueRef is a reference to an issue by key.
 type IssueRef struct {
 	Key string `json:"key"`
+}
+
+// UserRef is a reference to a user by username (Jira Data Center).
+type UserRef struct {
+	Name string `json:"name"`
+}
+
+// Transition is a workflow transition available for an issue.
+type Transition struct {
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	To   *Status `json:"to"`
+}
+
+// TransitionsResponse wraps the transitions available for an issue.
+type TransitionsResponse struct {
+	Transitions []Transition `json:"transitions"`
+}
+
+// TransitionRequest is the request body for performing a transition.
+type TransitionRequest struct {
+	Transition TransitionRef `json:"transition"`
+}
+
+// TransitionRef references a transition by ID.
+type TransitionRef struct {
+	ID string `json:"id"`
 }

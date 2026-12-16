@@ -29,6 +29,7 @@ Supported fields (all optional):
   epicName:    Epic short name
   parent:      Parent issue key (for subtasks)
   parentLink:  Parent Link for Epic → Del-leveranse hierarchy
+  assignee:    Assignee username (e.g. "k77319")
 
 Example YAML:
   summary: Updated summary
@@ -82,6 +83,9 @@ Usage:
 		}
 		if input.ParentLink != "" {
 			req.Fields.ParentLink = &input.ParentLink
+		}
+		if input.Assignee != "" {
+			req.Fields.Assignee = &jira.UserRef{Name: input.Assignee}
 		}
 
 		token, err := keychain.GetPAT(jiraURL)
