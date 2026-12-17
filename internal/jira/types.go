@@ -97,10 +97,29 @@ type IssueLink struct {
 }
 
 // IssueLinkType represents the type of link.
+// Outward reads from the issue holding the link ("blocks"), Inward the other way ("is blocked by").
 type IssueLinkType struct {
+	ID      string `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Inward  string `json:"inward"`
 	Outward string `json:"outward"`
+}
+
+// IssueLinkTypesResponse wraps the link types configured in Jira.
+type IssueLinkTypesResponse struct {
+	IssueLinkTypes []IssueLinkType `json:"issueLinkTypes"`
+}
+
+// IssueLinkRequest is the request body for creating an issue link.
+type IssueLinkRequest struct {
+	Type         LinkTypeRef `json:"type"`
+	InwardIssue  IssueRef    `json:"inwardIssue"`
+	OutwardIssue IssueRef    `json:"outwardIssue"`
+}
+
+// LinkTypeRef references a link type by name.
+type LinkTypeRef struct {
+	Name string `json:"name"`
 }
 
 // Resolution represents an issue resolution.
@@ -118,16 +137,23 @@ type SearchResult struct {
 
 // IssueInput is the user-friendly YAML input format.
 type IssueInput struct {
-	Project    string   `yaml:"project"`
-	Summary    string   `yaml:"summary"`
-	Description string   `yaml:"description"`
-	Type       string   `yaml:"type"`
-	Labels     []string `yaml:"labels"`
-	EpicLink   string   `yaml:"epicLink"`
-	EpicName   string   `yaml:"epicName"`
-	Parent     string   `yaml:"parent"`
-	ParentLink string   `yaml:"parentLink"`
-	Assignee   string   `yaml:"assignee"`
+	Project     string      `yaml:"project"`
+	Summary     string      `yaml:"summary"`
+	Description string      `yaml:"description"`
+	Type        string      `yaml:"type"`
+	Labels      []string    `yaml:"labels"`
+	EpicLink    string      `yaml:"epicLink"`
+	EpicName    string      `yaml:"epicName"`
+	Parent      string      `yaml:"parent"`
+	ParentLink  string      `yaml:"parentLink"`
+	Assignee    string      `yaml:"assignee"`
+	Links       []LinkInput `yaml:"links"`
+}
+
+// LinkInput links the created/updated issue to another issue: "<this> <type> <issue>".
+type LinkInput struct {
+	Type  string `yaml:"type"`
+	Issue string `yaml:"issue"`
 }
 
 // IssueCreateRequest represents the payload for creating a Jira issue.
@@ -137,16 +163,16 @@ type IssueCreateRequest struct {
 
 // IssueCreateFields contains fields for creating an issue.
 type IssueCreateFields struct {
-	Project    *ProjectRef `json:"project"`
-	Summary    string      `json:"summary"`
+	Project     *ProjectRef `json:"project"`
+	Summary     string      `json:"summary"`
 	Description string      `json:"description,omitempty"`
-	IssueType  *TypeRef    `json:"issuetype"`
-	Labels     []string    `json:"labels,omitempty"`
-	EpicLink   string      `json:"customfield_10761,omitempty"`
-	EpicName   string      `json:"customfield_10764,omitempty"`
-	Parent     *IssueRef   `json:"parent,omitempty"`
-	ParentLink string      `json:"customfield_13677,omitempty"`
-	Assignee   *UserRef    `json:"assignee,omitempty"`
+	IssueType   *TypeRef    `json:"issuetype"`
+	Labels      []string    `json:"labels,omitempty"`
+	EpicLink    string      `json:"customfield_10761,omitempty"`
+	EpicName    string      `json:"customfield_10764,omitempty"`
+	Parent      *IssueRef   `json:"parent,omitempty"`
+	ParentLink  string      `json:"customfield_13677,omitempty"`
+	Assignee    *UserRef    `json:"assignee,omitempty"`
 }
 
 // IssueUpdateRequest represents the payload for updating a Jira issue.
@@ -156,15 +182,15 @@ type IssueUpdateRequest struct {
 
 // IssueUpdateFields contains fields for updating an issue.
 type IssueUpdateFields struct {
-	Summary    *string    `json:"summary,omitempty"`
-	Description *string    `json:"description,omitempty"`
-	IssueType  *TypeRef   `json:"issuetype,omitempty"`
-	Labels     *[]string  `json:"labels,omitempty"`
-	EpicLink   *string    `json:"customfield_10761,omitempty"`
-	EpicName   *string    `json:"customfield_10764,omitempty"`
-	Parent     *IssueRef  `json:"parent,omitempty"`
-	ParentLink *string    `json:"customfield_13677,omitempty"`
-	Assignee   *UserRef   `json:"assignee,omitempty"`
+	Summary     *string   `json:"summary,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	IssueType   *TypeRef  `json:"issuetype,omitempty"`
+	Labels      *[]string `json:"labels,omitempty"`
+	EpicLink    *string   `json:"customfield_10761,omitempty"`
+	EpicName    *string   `json:"customfield_10764,omitempty"`
+	Parent      *IssueRef `json:"parent,omitempty"`
+	ParentLink  *string   `json:"customfield_13677,omitempty"`
+	Assignee    *UserRef  `json:"assignee,omitempty"`
 }
 
 // ProjectRef is a reference to a project by key.

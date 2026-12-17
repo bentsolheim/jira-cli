@@ -90,7 +90,7 @@ func (f *MarkdownFormatter) FormatIssue(w io.Writer, issue *jira.Issue) error {
 	if len(ai.Links) > 0 {
 		b.WriteString("\n## Links\n\n")
 		for _, l := range ai.Links {
-			b.WriteString(fmt.Sprintf("- **%s** %s: %s\n", l.Type, l.IssueKey, l.Summary))
+			b.WriteString(fmt.Sprintf("- **%s** %s: %s\n", linkLabel(l), l.IssueKey, l.Summary))
 		}
 	}
 
@@ -258,6 +258,40 @@ func (f *MarkdownFormatter) FormatComment(w io.Writer, result *CommentResult) er
 	b.WriteString(ac.Body)
 	b.WriteString("\n")
 
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+// linkLabel shows the direction-aware relation, falling back to the type name.
+func linkLabel(l agentLink) string {
+	if l.Relation == "" {
+		return l.Type
+	}
+	return l.Relation
+}
+
+func (f *MarkdownFormatter) FormatLink(w io.Writer, result *LinkResult) error {
+	al := toAgentLinkResult(f.BaseURL, result)
+	var b strings.Builder
+	if al.DryRun {
+		b.WriteString("# Dry run: link NOT created\n\n")
+	} else {
+		b.WriteString("# Link created\n\n")
+	}
+	b.WriteString(fmt.Sprintf("[%s](%s/browse/%s) **%s** [%s](%s/browse/%s)\n\n",
+		al.From, f.BaseURL, al.From, al.Relation, al.To, f.BaseURL, al.To))
+	b.WriteString(fmt.Sprintf("- **Type:** %s\n", al.Type))
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func (f *MarkdownFormatter) FormatLinkTypes(w io.Writer, types []jira.IssueLinkType) error {
+	rows := make([][]string, 0, len(types))
+	for _, t := range types {
+		rows = append(rows, []string{t.ID, t.Name, t.Outward, t.Inward})
+	}
+	var b strings.Builder
+	writeAlignedTable(&b, []string{"ID", "Name", "Outward", "Inward"}, rows)
 	_, err := io.WriteString(w, b.String())
 	return err
 }

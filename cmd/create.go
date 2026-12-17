@@ -28,6 +28,10 @@ Supported fields:
   parent:      Parent issue key (for subtasks only)
   parentLink:  Parent Link for Epic → Del-leveranse hierarchy
   assignee:    Assignee username (e.g. "k77319")
+  links:       Issue links from the new issue, each with type and issue.
+               Reads "<new issue> <type> <issue>"; type matches a link type
+               name or description (see 'jira link'). Links are created
+               after the issue, one request each.
 
 Example YAML:
   project: MUP
@@ -38,6 +42,9 @@ Example YAML:
     - security
     - urgent
   epicLink: MUP-123
+  links:
+    - type: relates to
+      issue: MUP-100
 
 Usage:
   echo 'project: MUP
@@ -91,9 +98,29 @@ Usage:
 		}
 
 		client := jira.NewClient(jiraURL, token, verbose)
+
+		var linkTypes []jira.IssueLinkType
+		if len(input.Links) > 0 {
+			if linkTypes, err = client.GetIssueLinkTypes(); err != nil {
+				return fmt.Errorf("getting link types: %w", err)
+			}
+			if err := validateLinkInputs(linkTypes, input.Links); err != nil {
+				return err
+			}
+		}
+
 		issue, err := client.CreateIssue(req)
 		if err != nil {
 			return fmt.Errorf("creating issue: %w", err)
+		}
+
+		if len(input.Links) > 0 {
+			if err := addLinks(client, linkTypes, issue.Key, input.Links); err != nil {
+				return fmt.Errorf("issue %s was created, but linking failed: %w", issue.Key, err)
+			}
+			if issue, err = client.GetIssue(issue.Key); err != nil {
+				return err
+			}
 		}
 
 		f, err := formatter.New(outputFormat, jiraURL)

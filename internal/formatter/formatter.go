@@ -12,6 +12,14 @@ type Formatter interface {
 	FormatIssue(w io.Writer, issue *jira.Issue) error
 	FormatSearchResult(w io.Writer, result *jira.SearchResult) error
 	FormatComment(w io.Writer, result *CommentResult) error
+	FormatLink(w io.Writer, result *LinkResult) error
+	FormatLinkTypes(w io.Writer, types []jira.IssueLinkType) error
+}
+
+// LinkResult describes a link that was created (or would be created, on dry run).
+type LinkResult struct {
+	Link   *jira.Link
+	DryRun bool
 }
 
 // CommentResult describes a comment that was added (or would be added, on dry run).

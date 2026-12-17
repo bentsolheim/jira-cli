@@ -6,7 +6,7 @@ A command-line tool for querying your internal Jira installation, optimized for 
 
 - **macOS Keychain integration** — PAT stored securely, no config files
 - **JQL search** — Full Jira Query Language support
-- **Issue management** — Create, update, comment on, and fetch issue details
+- **Issue management** — Create, update, link, comment on, and fetch issue details
 - **Agent-friendly output** — Markdown (default), JSON, and plain text formats
 - **Epic awareness** — "Issues in Epic" links are treated as children alongside subtasks
 - **Flattened structure** — Output is deliberately simplified for LLM context windows
@@ -89,6 +89,13 @@ epicLink: MUP-123' | jira-cli create --output json
 - `parent` — Parent issue key for subtasks only (optional)
 - `parentLink` — Parent Link for Epic → Del-leveranse hierarchy (optional)
 - `assignee` — Assignee username, e.g. `k77319` (optional)
+- `links` — Issue links to create from the new issue, each with `type` and `issue` (optional, see [Link issues](#link-issues))
+
+```yaml
+links:
+  - type: Relatert
+    issue: SILE-6418
+```
 
 ### Update issues
 
@@ -102,7 +109,7 @@ labels:
   - backend' | jira-cli update --issue-key MUP-123 --output json
 ```
 
-All fields are optional for updates. Only provided fields will be modified. Set `assignee` to a username to reassign the issue.
+All fields are optional for updates. Only provided fields will be modified. Set `assignee` to a username to reassign the issue. `links` adds links (existing links are kept); an update with only `links` changes no fields.
 
 ### Change status (transitions)
 
@@ -118,6 +125,25 @@ jira-cli transition KIUT-151 "I gang" -o json
 ```
 
 The target matches a transition ID, a transition name or the target status name, case-insensitively. If several transitions lead to the same status, use the ID.
+
+### Link issues
+
+```bash
+# List the link types configured in Jira (read-only; names may be localized)
+jira-cli link -o json
+
+# Resolve type and direction without creating the link
+jira-cli link KIUT-162 SILE-6418 --type Relatert --dry-run
+
+# Create the link
+jira-cli link KIUT-162 SILE-6418 --type Relatert -o json
+```
+
+`jira-cli link FROM TO --type TYPE` creates a link that reads "FROM <outward description> TO". `--type`/`-t` matches a link type ID, name, outward description or inward description, case-insensitively and in that order. Passing an inward description reverses the stored direction, so `link A-1 B-2 --type "blokkert av"` stores "B-2 blokkerer A-1". The output shows the resulting sentence in `description` (with `from`, `relation`, `to`, `type`).
+
+In issue output, each entry in `links` has a `relation` that reads from the issue being shown, e.g. `"relation": "blokkert av", "issueKey": "B-2"` means "this issue is blocked by B-2".
+
+`create` and `update` accept the same links in YAML under `links:` (`type` + `issue`, reading "<this issue> <type> <issue>"). Link types are validated before anything is changed; links are created after the issue is created or updated.
 
 ### Comment on issues
 

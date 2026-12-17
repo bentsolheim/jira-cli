@@ -2,6 +2,7 @@ package formatter
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/bentsolheim/jira-cli/internal/jira"
@@ -47,6 +48,7 @@ type agentChildIssue struct {
 
 type agentLink struct {
 	Type     string `json:"type"`
+	Relation string `json:"relation,omitempty"`
 	IssueKey string `json:"issueKey"`
 	Summary  string `json:"summary"`
 }
@@ -170,9 +172,11 @@ func toAgentIssue(issue *jira.Issue) agentIssue {
 
 		al := agentLink{Type: link.Type.Name}
 		if link.OutwardIssue != nil {
+			al.Relation = link.Type.Outward
 			al.IssueKey = link.OutwardIssue.Key
 			al.Summary = link.OutwardIssue.Fields.Summary
 		} else if link.InwardIssue != nil {
+			al.Relation = link.Type.Inward
 			al.IssueKey = link.InwardIssue.Key
 			al.Summary = link.InwardIssue.Fields.Summary
 		}
@@ -246,4 +250,41 @@ func (f *JSONFormatter) FormatComment(w io.Writer, result *CommentResult) error 
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(toAgentCommentResult(f.BaseURL, result))
+}
+
+type agentLinkResult struct {
+	From        string `json:"from"`
+	Relation    string `json:"relation"`
+	To          string `json:"to"`
+	Type        string `json:"type"`
+	Description string `json:"description"`
+	URL         string `json:"url"`
+	DryRun      bool   `json:"dryRun,omitempty"`
+}
+
+func toAgentLinkResult(baseURL string, r *LinkResult) agentLinkResult {
+	return agentLinkResult{
+		From:        r.Link.From,
+		Relation:    r.Link.Type.Outward,
+		To:          r.Link.To,
+		Type:        r.Link.Type.Name,
+		Description: r.Link.Description(),
+		URL:         fmt.Sprintf("%s/browse/%s", baseURL, r.Link.From),
+		DryRun:      r.DryRun,
+	}
+}
+
+func (f *JSONFormatter) FormatLink(w io.Writer, result *LinkResult) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(toAgentLinkResult(f.BaseURL, result))
+}
+
+func (f *JSONFormatter) FormatLinkTypes(w io.Writer, types []jira.IssueLinkType) error {
+	if types == nil {
+		types = []jira.IssueLinkType{}
+	}
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(types)
 }

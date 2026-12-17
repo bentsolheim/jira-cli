@@ -30,12 +30,18 @@ Supported fields (all optional):
   parent:      Parent issue key (for subtasks)
   parentLink:  Parent Link for Epic → Del-leveranse hierarchy
   assignee:    Assignee username (e.g. "k77319")
+  links:       Issue links to add, each with type and issue. Reads
+               "<issue-key> <type> <issue>"; type matches a link type name
+               or description (see 'jira link'). Existing links are kept.
 
 Example YAML:
   summary: Updated summary
   labels:
     - priority
     - backend
+  links:
+    - type: is blocked by
+      issue: MUP-99
 
 Usage:
   echo 'summary: Updated task name
@@ -94,9 +100,31 @@ Usage:
 		}
 
 		client := jira.NewClient(jiraURL, token, verbose)
-		issue, err := client.UpdateIssue(updateIssueKey, req)
-		if err != nil {
-			return fmt.Errorf("updating issue: %w", err)
+
+		var linkTypes []jira.IssueLinkType
+		if len(input.Links) > 0 {
+			if linkTypes, err = client.GetIssueLinkTypes(); err != nil {
+				return fmt.Errorf("getting link types: %w", err)
+			}
+			if err := validateLinkInputs(linkTypes, input.Links); err != nil {
+				return err
+			}
+		}
+
+		var issue *jira.Issue
+		if req.Fields != (jira.IssueUpdateFields{}) || len(input.Links) == 0 {
+			if issue, err = client.UpdateIssue(updateIssueKey, req); err != nil {
+				return fmt.Errorf("updating issue: %w", err)
+			}
+		}
+
+		if len(input.Links) > 0 {
+			if err := addLinks(client, linkTypes, updateIssueKey, input.Links); err != nil {
+				return err
+			}
+			if issue, err = client.GetIssue(updateIssueKey); err != nil {
+				return err
+			}
 		}
 
 		f, err := formatter.New(outputFormat, jiraURL)

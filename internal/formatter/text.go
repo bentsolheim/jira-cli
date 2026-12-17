@@ -71,7 +71,7 @@ func (f *TextFormatter) FormatIssue(w io.Writer, issue *jira.Issue) error {
 	if len(ai.Links) > 0 {
 		b.WriteString("\nLinks:\n")
 		for _, l := range ai.Links {
-			b.WriteString(fmt.Sprintf("  - [%s] %s: %s\n", l.Type, l.IssueKey, l.Summary))
+			b.WriteString(fmt.Sprintf("  - [%s] %s: %s\n", linkLabel(l), l.IssueKey, l.Summary))
 		}
 	}
 
@@ -122,4 +122,23 @@ func (f *TextFormatter) FormatComment(w io.Writer, result *CommentResult) error 
 
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func (f *TextFormatter) FormatLink(w io.Writer, result *LinkResult) error {
+	al := toAgentLinkResult(f.BaseURL, result)
+	prefix := "Linked:"
+	if al.DryRun {
+		prefix = "DRY RUN: would link:"
+	}
+	_, err := fmt.Fprintf(w, "%s %s (type %s)\n", prefix, al.Description, al.Type)
+	return err
+}
+
+func (f *TextFormatter) FormatLinkTypes(w io.Writer, types []jira.IssueLinkType) error {
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "ID\tName\tOutward\tInward")
+	for _, t := range types {
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", t.ID, t.Name, t.Outward, t.Inward)
+	}
+	return tw.Flush()
 }
